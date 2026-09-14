@@ -23,6 +23,27 @@ const redis = (redisUrl && redisToken)
   ? new Redis({ url: redisUrl, token: redisToken })
   : null;
 
+// Bloqueia POST que não venham do próprio app (bots/curl externos batendo
+// direto na API pública). Navegador normal, ao clicar num botão do
+// operador.html, sempre manda Origin/Referer do próprio domínio — não
+// exige nenhuma configuração nova nos dispositivos das lojas.
+function mesmaOrigem(req) {
+  const origem = req.get('origin') || req.get('referer') || '';
+  if (!origem) return false;
+  try {
+    return new URL(origem).host === req.get('host');
+  } catch (e) {
+    return false;
+  }
+}
+
+function exigirMesmaOrigem(req, res, next) {
+  if (!mesmaOrigem(req)) {
+    return res.status(403).json({ ok: false, erro: 'Origem não permitida' });
+  }
+  next();
+}
+
 function hoje() {
   return new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
     .split('/').reverse().join('-');
@@ -144,7 +165,7 @@ app.get('/dados', (req, res) => {
   res.json(lerDados(filial));
 });
 
-app.post('/chamar', (req, res) => {
+app.post('/chamar', exigirMesmaOrigem, (req, res) => {
   const filial = req.query.filial || 'default';
   const { tipo } = req.body;
 
@@ -175,7 +196,7 @@ app.post('/chamar', (req, res) => {
   res.json({ ok: true, dados: d });
 });
 
-app.post('/voltar', (req, res) => {
+app.post('/voltar', exigirMesmaOrigem, (req, res) => {
   const filial = req.query.filial || 'default';
   const { tipo } = req.body;
   const d = lerDados(filial);
@@ -187,7 +208,7 @@ app.post('/voltar', (req, res) => {
   res.json({ ok: true, dados: d });
 });
 
-app.post('/repetir', (req, res) => {
+app.post('/repetir', exigirMesmaOrigem, (req, res) => {
   const filial = req.query.filial || 'default';
   const d = lerDados(filial);
   if (!d.ultima_geral) return res.json({ ok: false });
@@ -196,7 +217,7 @@ app.post('/repetir', (req, res) => {
   res.json({ ok: true, dados: d });
 });
 
-app.post('/resetar', (req, res) => {
+app.post('/resetar', exigirMesmaOrigem, (req, res) => {
   const filial = req.query.filial || 'default';
   const { tipo } = req.body || {};
   const d = lerDados(filial);
@@ -219,7 +240,7 @@ app.post('/resetar', (req, res) => {
   res.json({ ok: true, dados: d });
 });
 
-app.post('/restaurar-reset', async (req, res) => {
+app.post('/restaurar-reset', exigirMesmaOrigem, async (req, res) => {
   const filial = req.query.filial || 'default';
   const { tipo } = req.body || {};
   if (!tipo || !redis) return res.json({ ok: false, erro: 'tipo obrigatório e Redis necessário' });
@@ -249,7 +270,7 @@ app.post('/restaurar-reset', async (req, res) => {
   }
 });
 
-app.post('/orcamentos', (req, res) => {
+app.post('/orcamentos', exigirMesmaOrigem, (req, res) => {
   const filial = req.query.filial || 'default';
   const { quantidade } = req.body;
   const d = lerDados(filial);
