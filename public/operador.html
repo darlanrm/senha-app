@@ -112,6 +112,7 @@
     }
 
     .btn-chamar:active { transform: scale(0.97); opacity: 0.9; }
+    .btn-chamar:disabled { opacity: 0.5; cursor: default; }
 
     .btn-chamar.preferencial { background: var(--preferencial); }
     .btn-chamar.normal       { background: var(--normal); }
@@ -502,7 +503,12 @@
       document.getElementById('btn-repetir').disabled = !d.ultima_geral;
     }
 
+    let chamando = false;
+
     async function chamar(tipo) {
+      if (chamando) return;
+      chamando = true;
+      document.querySelectorAll('.btn-chamar').forEach(b => b.disabled = true);
       try {
         const res = await fetch(`/chamar?filial=${filial}`, {
           method: 'POST',
@@ -517,6 +523,11 @@
         }
       } catch (e) {
         mostrarToast('Erro ao chamar senha');
+      } finally {
+        setTimeout(() => {
+          chamando = false;
+          document.querySelectorAll('.btn-chamar').forEach(b => b.disabled = false);
+        }, 1000);
       }
     }
 

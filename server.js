@@ -13,6 +13,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
 
 const cache = {};
+const ultimaChamadaTs = {};
 
 // Remove aspas e espaços/quebras de linha que vêm do formato .env copiado do Upstash
 const redisUrl   = (process.env.UPSTASH_REDIS_REST_URL   || '').replace(/["'\s]/g, '');
@@ -146,6 +147,16 @@ app.get('/dados', (req, res) => {
 app.post('/chamar', (req, res) => {
   const filial = req.query.filial || 'default';
   const { tipo } = req.body;
+
+  // Ignora chamadas duplicadas do mesmo tipo na mesma filial em menos de 1s
+  // (clique duplo, mouse com contato ruim, aba/dispositivo repetindo a requisição)
+  const chaveDedupe = `${filial}:${tipo}`;
+  const agora = Date.now();
+  if (ultimaChamadaTs[chaveDedupe] && (agora - ultimaChamadaTs[chaveDedupe]) < 1000) {
+    return res.json({ ok: true, dados: lerDados(filial), duplicado: true });
+  }
+  ultimaChamadaTs[chaveDedupe] = agora;
+
   const d = lerDados(filial);
 
   if (tipo === 'P') {
