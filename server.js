@@ -279,6 +279,16 @@ app.post('/orcamentos', exigirMesmaOrigem, (req, res) => {
   res.json({ ok: true });
 });
 
+// Aviso/recado que passa em faixa rolante no painel da TV (vazio = sem faixa)
+app.post('/aviso', exigirMesmaOrigem, (req, res) => {
+  const filial = req.query.filial || 'default';
+  const texto = String((req.body && req.body.texto) || '').trim().slice(0, 500);
+  const d = lerDados(filial);
+  d.aviso = texto;
+  salvarDados(filial, d);
+  res.json({ ok: true, dados: d });
+});
+
 app.get('/historico', async (req, res) => {
   const filial = req.query.filial || 'default';
   const dataStr = req.query.data || hoje();

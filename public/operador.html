@@ -317,6 +317,31 @@
     .toast.show { transform: translateX(-50%) translateY(0); }
 
     /* Modal de confirmação de reset */
+    .aviso-status {
+      font-size: 14px;
+      color: var(--gray-500);
+      margin-bottom: 10px;
+    }
+    .aviso-status.ativo {
+      color: #7a5200;
+      background: #fff4d1;
+      border: 1px solid #f5b301;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 600;
+    }
+    .aviso-input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 15px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--gray-200);
+      resize: vertical;
+      outline: none;
+    }
+    .aviso-input:focus { border-color: var(--primary-light); }
+
     .modal-overlay {
       display: none;
       position: fixed;
@@ -425,6 +450,17 @@
       </div>
     </div>
 
+    <div class="acoes">
+      <div class="acoes-titulo">Aviso no painel da TV</div>
+      <div class="aviso-status" id="aviso-status">Nenhum aviso no painel agora.</div>
+      <textarea id="aviso-input" class="aviso-input" maxlength="500" rows="3"
+        placeholder="Ex: Pedimos desculpas pelo calor: o ar-condicionado está fora do ar e já estamos resolvendo."></textarea>
+      <div class="acoes-grid" style="margin-top:10px;">
+        <button class="btn-acao" onclick="salvarAviso()">📢 Mostrar no painel</button>
+        <button class="btn-acao" id="btn-tirar-aviso" onclick="tirarAviso()" disabled>✖ Tirar aviso</button>
+      </div>
+    </div>
+
     <div class="links">
       <a class="link-btn" href="painel.html" target="_blank">Ver Painel TV</a>
       <a class="link-btn" href="dashboard.html" target="_blank">Dashboard</a>
@@ -501,6 +537,48 @@
       document.getElementById('prox-p').textContent = 'Próxima: P-' + fmt(d.senha_p + 1);
       document.getElementById('prox-n').textContent = 'Próxima: N-' + fmt(d.senha_n + 1);
       document.getElementById('btn-repetir').disabled = !d.ultima_geral;
+
+      const st = document.getElementById('aviso-status');
+      if (d.aviso) {
+        st.textContent = 'No painel agora: "' + d.aviso + '"';
+        st.classList.add('ativo');
+      } else {
+        st.textContent = 'Nenhum aviso no painel agora.';
+        st.classList.remove('ativo');
+      }
+      document.getElementById('btn-tirar-aviso').disabled = !d.aviso;
+    }
+
+    async function enviarAviso(texto) {
+      const res = await fetch(`/aviso?filial=${filial}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ texto })
+      });
+      const json = await res.json();
+      if (json.ok) atualizarUI(json.dados);
+      return json.ok;
+    }
+
+    async function salvarAviso() {
+      const texto = document.getElementById('aviso-input').value.trim();
+      if (!texto) { mostrarToast('Escreva o aviso primeiro'); return; }
+      try {
+        if (await enviarAviso(texto)) {
+          document.getElementById('aviso-input').value = '';
+          mostrarToast('Aviso enviado para o painel');
+        }
+      } catch (e) {
+        mostrarToast('Erro ao enviar aviso');
+      }
+    }
+
+    async function tirarAviso() {
+      try {
+        if (await enviarAviso('')) mostrarToast('Aviso retirado do painel');
+      } catch (e) {
+        mostrarToast('Erro ao tirar aviso');
+      }
     }
 
     let chamando = false;

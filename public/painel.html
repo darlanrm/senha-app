@@ -254,6 +254,32 @@
       font-weight: 700;
     }
 
+    /* Faixa de aviso rolante */
+    .aviso-faixa {
+      background: #f5b301;
+      color: #0d2d4e;
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 14px 0;
+      border-top: 3px solid #ffd24d;
+      position: relative;
+    }
+
+    .aviso-texto {
+      display: inline-block;
+      padding-left: 100%;
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      animation: rolar linear infinite;
+      will-change: transform;
+    }
+
+    @keyframes rolar {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-100%); }
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -301,6 +327,10 @@
       <div class="ultima-label">Última senha chamada</div>
       <div class="ultima-numero vazio" id="num-ultima">---</div>
     </div>
+  </div>
+
+  <div class="aviso-faixa hidden" id="aviso-faixa">
+    <span class="aviso-texto" id="aviso-texto"></span>
   </div>
 
   <div class="footer">
@@ -435,6 +465,8 @@
         elU.textContent = d.ultima_geral || '---';
         elU.classList.toggle('vazio', !d.ultima_geral);
 
+        mostrarAviso(d.aviso || '');
+
         if (ultimaGeral === null) {
           // primeira carga: apenas sincroniza estado, sem tocar nada
           ultimaGeral = d.ultima_geral || '';
@@ -466,6 +498,29 @@
       } catch (e) {
         console.error('Erro ao buscar dados:', e);
       }
+    }
+
+    let avisoAtual = null;
+
+    // Só mexe no DOM quando o texto muda, para não reiniciar a rolagem a cada 2s
+    function mostrarAviso(texto) {
+      if (texto === avisoAtual) return;
+      avisoAtual = texto;
+      const faixa = document.getElementById('aviso-faixa');
+      const el = document.getElementById('aviso-texto');
+      if (!texto) {
+        faixa.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      el.textContent = '⚠  ' + texto + '  ⚠';
+      faixa.classList.remove('hidden');
+      // velocidade constante: ~ 90 px por segundo, contando a entrada pela direita
+      const distancia = el.scrollWidth;
+      const duracao = Math.max(12, distancia / 90);
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.animation = `rolar ${duracao}s linear infinite`;
     }
 
     function atualizarHora() {
