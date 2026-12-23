@@ -290,6 +290,15 @@
       will-change: transform;
     }
 
+    /* Mensagem que cabe na linha: parada e centralizada */
+    .aviso-faixa { text-align: center; }
+    .aviso-texto.fixo { padding-left: 0; }
+
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
     @keyframes rolar {
       from { transform: translateX(0); }
       to   { transform: translateX(-100%); }
@@ -544,6 +553,8 @@
       rodarFaixa();
     }
 
+    const SEGUNDOS_POR_MENSAGEM = 8;
+
     function rodarFaixa() {
       if (!faixaLista.length) return;
       const item = faixaLista[faixaIdx % faixaLista.length];
@@ -551,11 +562,27 @@
       const el = document.getElementById('aviso-texto');
       faixa.className = 'aviso-faixa ' + (item.estilo === 'promo' ? 'estilo-promo' : 'estilo-aviso');
       el.textContent = item.texto;
-      // velocidade constante: ~90 px por segundo, contando a entrada pela direita
-      const duracao = Math.max(12, el.scrollWidth / 90);
+
+      // Cabe numa linha? Então fica parada e centralizada; senão passa como letreiro uma vez.
+      el.classList.add('fixo');
       el.style.animation = 'none';
       void el.offsetWidth;
-      el.style.animation = `rolar ${duracao}s linear 1 forwards`;
+      const cabe = el.scrollWidth <= faixa.clientWidth - 40;
+
+      let duracao;
+      if (cabe) {
+        duracao = SEGUNDOS_POR_MENSAGEM;
+        el.style.animation = 'aparecer 0.6s ease-out 1 both';
+        // Mensagem única e fixa: fica parada, sem piscar a cada troca
+        if (faixaLista.length === 1) return;
+      } else {
+        el.classList.remove('fixo');
+        void el.offsetWidth;
+        // velocidade constante: ~90 px por segundo, contando a entrada pela direita
+        duracao = Math.max(12, el.scrollWidth / 90);
+        el.style.animation = `rolar ${duracao}s linear 1 forwards`;
+      }
+
       faixaTimer = setTimeout(() => {
         faixaIdx = (faixaIdx + 1) % faixaLista.length;
         rodarFaixa();
