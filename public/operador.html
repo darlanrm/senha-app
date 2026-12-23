@@ -451,6 +451,17 @@
     </div>
 
     <div class="acoes">
+      <div class="acoes-titulo">Boas-vindas no painel da TV (faixa azul)</div>
+      <div class="aviso-status" id="bv-status">Nenhuma mensagem de boas-vindas agora.</div>
+      <input id="bv-input" class="aviso-input" maxlength="300"
+        placeholder="Ex: Bem-vindo à Santa Apolônia! Retire sua senha e aguarde ser chamado.">
+      <div class="acoes-grid" style="margin-top:10px;">
+        <button class="btn-acao" onclick="salvarBoasVindas()">👋 Mostrar boas-vindas</button>
+        <button class="btn-acao" id="btn-tirar-bv" onclick="enviarBoasVindas('', 'Boas-vindas retirada do painel')" disabled>✖ Tirar boas-vindas</button>
+      </div>
+    </div>
+
+    <div class="acoes">
       <div class="acoes-titulo">Aviso no painel da TV</div>
       <div class="aviso-status" id="aviso-status">Nenhum aviso no painel agora.</div>
       <textarea id="aviso-input" class="aviso-input" maxlength="500" rows="3"
@@ -560,6 +571,16 @@
       }
       document.getElementById('btn-tirar-aviso').disabled = !d.aviso;
 
+      const sb = document.getElementById('bv-status');
+      if (d.boasvindas) {
+        sb.textContent = 'No painel agora: "' + d.boasvindas + '"';
+        sb.classList.add('ativo');
+      } else {
+        sb.textContent = 'Nenhuma mensagem de boas-vindas agora.';
+        sb.classList.remove('ativo');
+      }
+      document.getElementById('btn-tirar-bv').disabled = !d.boasvindas;
+
       const promos = d.promos || [];
       const sp = document.getElementById('promos-status');
       if (promos.length) {
@@ -580,6 +601,30 @@
     }
 
     let promosCarregadas = false;
+
+    async function enviarBoasVindas(texto, msgOk) {
+      try {
+        const res = await fetch(`/boasvindas?filial=${filial}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ texto })
+        });
+        const json = await res.json();
+        if (json.ok) {
+          atualizarUI(json.dados);
+          document.getElementById('bv-input').value = '';
+          mostrarToast(msgOk);
+        }
+      } catch (e) {
+        mostrarToast('Erro ao enviar boas-vindas');
+      }
+    }
+
+    function salvarBoasVindas() {
+      const texto = document.getElementById('bv-input').value.trim();
+      if (!texto) { mostrarToast('Escreva a mensagem primeiro'); return; }
+      enviarBoasVindas(texto, 'Boas-vindas enviada para o painel');
+    }
 
     async function enviarPromos(lista) {
       const res = await fetch(`/promos?filial=${filial}`, {

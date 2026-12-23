@@ -289,6 +289,16 @@ app.post('/aviso', exigirMesmaOrigem, (req, res) => {
   res.json({ ok: true, dados: d });
 });
 
+// Mensagem de boas-vindas (faixa azul da marca), primeira da sequência. Vazio = tira
+app.post('/boasvindas', exigirMesmaOrigem, (req, res) => {
+  const filial = req.query.filial || 'default';
+  const texto = String((req.body && req.body.texto) || '').trim().slice(0, 300);
+  const d = lerDados(filial);
+  d.boasvindas = texto;
+  salvarDados(filial, d);
+  res.json({ ok: true, dados: d });
+});
+
 // Mensagens de promoção (faixa bordô), alternando com o aviso. Lista vazia = sem promoções
 app.post('/promos', exigirMesmaOrigem, (req, res) => {
   const filial = req.query.filial || 'default';

@@ -272,6 +272,12 @@
       position: relative;
     }
 
+    .aviso-faixa.estilo-boasvindas {
+      background: #2789c9;
+      color: #fff;
+      border-top: 3px solid #8fd0f5;
+    }
+
     .aviso-faixa.estilo-promo {
       background: #8b1a2b;
       color: #fff;
@@ -489,7 +495,7 @@
         elU.textContent = d.ultima_geral || '---';
         elU.classList.toggle('vazio', !d.ultima_geral);
 
-        mostrarFaixa(d.aviso || '', d.promos || []);
+        mostrarFaixa(d.boasvindas || '', d.aviso || '', d.promos || []);
 
         if (ultimaGeral === null) {
           // primeira carga: apenas sincroniza estado, sem tocar nada
@@ -531,8 +537,9 @@
     let faixaIdx = 0;
     let faixaTimer = null;
 
-    function mostrarFaixa(aviso, promos) {
+    function mostrarFaixa(boasvindas, aviso, promos) {
       const lista = [];
+      if (boasvindas) lista.push({ estilo: 'boasvindas', texto: boasvindas });
       if (aviso) lista.push({ estilo: 'aviso', texto: '⚠  ' + aviso + '  ⚠' });
       (promos || []).forEach(t => { if (t) lista.push({ estilo: 'promo', texto: t }); });
 
@@ -560,7 +567,7 @@
       const item = faixaLista[faixaIdx % faixaLista.length];
       const faixa = document.getElementById('aviso-faixa');
       const el = document.getElementById('aviso-texto');
-      faixa.className = 'aviso-faixa ' + (item.estilo === 'promo' ? 'estilo-promo' : 'estilo-aviso');
+      faixa.className = 'aviso-faixa estilo-' + item.estilo;
       el.textContent = item.texto;
 
       // Cabe numa linha? Então fica parada e centralizada; senão passa como letreiro uma vez.
