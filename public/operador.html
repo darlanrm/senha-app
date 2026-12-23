@@ -461,6 +461,18 @@
       </div>
     </div>
 
+    <div class="acoes">
+      <div class="acoes-titulo">Promoções no painel da TV (faixa bordô)</div>
+      <div class="aviso-status" id="promos-status">Nenhuma promoção no painel agora.</div>
+      <textarea id="promos-input" class="aviso-input" rows="4"
+        placeholder="Uma mensagem por linha. Ex:&#10;🎄 Ainda falta algum presente de Natal? 🎁 Peça ajuda aos nossos consultores!"></textarea>
+      <div style="font-size:12px; color:var(--gray-500); margin-top:6px;">Uma mensagem por linha (até 6). Elas passam uma de cada vez, alternando com o aviso.</div>
+      <div class="acoes-grid" style="margin-top:10px;">
+        <button class="btn-acao" onclick="salvarPromos()">🎁 Mostrar promoções</button>
+        <button class="btn-acao" id="btn-tirar-promos" onclick="tirarPromos()" disabled>✖ Tirar promoções</button>
+      </div>
+    </div>
+
     <div class="links">
       <a class="link-btn" href="painel.html" target="_blank">Ver Painel TV</a>
       <a class="link-btn" href="dashboard.html" target="_blank">Dashboard</a>
@@ -547,6 +559,59 @@
         st.classList.remove('ativo');
       }
       document.getElementById('btn-tirar-aviso').disabled = !d.aviso;
+
+      const promos = d.promos || [];
+      const sp = document.getElementById('promos-status');
+      if (promos.length) {
+        sp.textContent = 'No painel agora (' + promos.length + '): ' + promos.map(t => '"' + t + '"').join('  •  ');
+        sp.classList.add('ativo');
+      } else {
+        sp.textContent = 'Nenhuma promoção no painel agora.';
+        sp.classList.remove('ativo');
+      }
+      document.getElementById('btn-tirar-promos').disabled = !promos.length;
+
+      // Preenche o campo com as promoções atuais só uma vez, para facilitar a edição
+      const pi = document.getElementById('promos-input');
+      if (!promosCarregadas && document.activeElement !== pi) {
+        pi.value = promos.join('\n');
+        promosCarregadas = true;
+      }
+    }
+
+    let promosCarregadas = false;
+
+    async function enviarPromos(lista) {
+      const res = await fetch(`/promos?filial=${filial}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lista })
+      });
+      const json = await res.json();
+      if (json.ok) atualizarUI(json.dados);
+      return json.ok;
+    }
+
+    async function salvarPromos() {
+      const lista = document.getElementById('promos-input').value
+        .split('\n').map(t => t.trim()).filter(Boolean);
+      if (!lista.length) { mostrarToast('Escreva pelo menos uma promoção'); return; }
+      try {
+        if (await enviarPromos(lista)) mostrarToast('Promoções enviadas para o painel');
+      } catch (e) {
+        mostrarToast('Erro ao enviar promoções');
+      }
+    }
+
+    async function tirarPromos() {
+      try {
+        if (await enviarPromos([])) {
+          document.getElementById('promos-input').value = '';
+          mostrarToast('Promoções retiradas do painel');
+        }
+      } catch (e) {
+        mostrarToast('Erro ao tirar promoções');
+      }
     }
 
     async function enviarAviso(texto) {

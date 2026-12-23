@@ -272,6 +272,12 @@
       position: relative;
     }
 
+    .aviso-faixa.estilo-promo {
+      background: #8b1a2b;
+      color: #fff;
+      border-top: 3px solid #e8c15a;
+    }
+
     .aviso-texto {
       display: inline-block;
       vertical-align: top;
@@ -474,7 +480,7 @@
         elU.textContent = d.ultima_geral || '---';
         elU.classList.toggle('vazio', !d.ultima_geral);
 
-        mostrarAviso(d.aviso || '');
+        mostrarFaixa(d.aviso || '', d.promos || []);
 
         if (ultimaGeral === null) {
           // primeira carga: apenas sincroniza estado, sem tocar nada
@@ -509,27 +515,51 @@
       }
     }
 
-    let avisoAtual = null;
+    // Faixa rolante: aviso (amarelo) + promoções (bordô), uma de cada vez, alternando.
+    // Só reinicia a sequência quando o conteúdo muda, para não "pular" a cada 2s.
+    let faixaChave = null;
+    let faixaLista = [];
+    let faixaIdx = 0;
+    let faixaTimer = null;
 
-    // Só mexe no DOM quando o texto muda, para não reiniciar a rolagem a cada 2s
-    function mostrarAviso(texto) {
-      if (texto === avisoAtual) return;
-      avisoAtual = texto;
+    function mostrarFaixa(aviso, promos) {
+      const lista = [];
+      if (aviso) lista.push({ estilo: 'aviso', texto: '⚠  ' + aviso + '  ⚠' });
+      (promos || []).forEach(t => { if (t) lista.push({ estilo: 'promo', texto: t }); });
+
+      const chave = JSON.stringify(lista);
+      if (chave === faixaChave) return;
+      faixaChave = chave;
+      faixaLista = lista;
+      faixaIdx = 0;
+      if (faixaTimer) { clearTimeout(faixaTimer); faixaTimer = null; }
+
       const faixa = document.getElementById('aviso-faixa');
-      const el = document.getElementById('aviso-texto');
-      if (!texto) {
+      if (!lista.length) {
         faixa.classList.add('hidden');
-        el.textContent = '';
+        document.getElementById('aviso-texto').textContent = '';
         return;
       }
-      el.textContent = '⚠  ' + texto + '  ⚠';
       faixa.classList.remove('hidden');
-      // velocidade constante: ~ 90 px por segundo, contando a entrada pela direita
-      const distancia = el.scrollWidth;
-      const duracao = Math.max(12, distancia / 90);
+      rodarFaixa();
+    }
+
+    function rodarFaixa() {
+      if (!faixaLista.length) return;
+      const item = faixaLista[faixaIdx % faixaLista.length];
+      const faixa = document.getElementById('aviso-faixa');
+      const el = document.getElementById('aviso-texto');
+      faixa.className = 'aviso-faixa ' + (item.estilo === 'promo' ? 'estilo-promo' : 'estilo-aviso');
+      el.textContent = item.texto;
+      // velocidade constante: ~90 px por segundo, contando a entrada pela direita
+      const duracao = Math.max(12, el.scrollWidth / 90);
       el.style.animation = 'none';
       void el.offsetWidth;
-      el.style.animation = `rolar ${duracao}s linear infinite`;
+      el.style.animation = `rolar ${duracao}s linear 1 forwards`;
+      faixaTimer = setTimeout(() => {
+        faixaIdx = (faixaIdx + 1) % faixaLista.length;
+        rodarFaixa();
+      }, duracao * 1000 + 300);
     }
 
     function atualizarHora() {

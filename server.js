@@ -289,6 +289,20 @@ app.post('/aviso', exigirMesmaOrigem, (req, res) => {
   res.json({ ok: true, dados: d });
 });
 
+// Mensagens de promoção (faixa bordô), alternando com o aviso. Lista vazia = sem promoções
+app.post('/promos', exigirMesmaOrigem, (req, res) => {
+  const filial = req.query.filial || 'default';
+  const bruto = Array.isArray(req.body && req.body.lista) ? req.body.lista : [];
+  const lista = bruto
+    .map(t => String(t || '').trim().slice(0, 300))
+    .filter(Boolean)
+    .slice(0, 6);
+  const d = lerDados(filial);
+  d.promos = lista;
+  salvarDados(filial, d);
+  res.json({ ok: true, dados: d });
+});
+
 app.get('/historico', async (req, res) => {
   const filial = req.query.filial || 'default';
   const dataStr = req.query.data || hoje();
