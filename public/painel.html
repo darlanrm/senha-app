@@ -26,6 +26,7 @@
       padding: 20px 40px;
       background: #0d2d4e;
       border-bottom: 3px solid #1a6fa8;
+      flex-shrink: 0;
     }
 
     .header img {
@@ -171,6 +172,7 @@
       gap: 16px;
       opacity: 0.6;
       font-size: 13px;
+      flex-shrink: 0;
     }
 
     .footer-dot {
@@ -260,13 +262,20 @@
       color: #0d2d4e;
       overflow: hidden;
       white-space: nowrap;
-      padding: 14px 0;
+      /* altura fixa e sem encolher: a TV Samsung achatava a faixa e cortava as letras */
+      flex: 0 0 auto;
+      height: 84px;
+      min-height: 84px;
+      line-height: 84px;
+      padding: 0;
       border-top: 3px solid #ffd24d;
       position: relative;
     }
 
     .aviso-texto {
       display: inline-block;
+      vertical-align: top;
+      line-height: 84px;
       padding-left: 100%;
       font-size: 34px;
       font-weight: 800;
