@@ -278,6 +278,13 @@
       border-top: 3px solid #8fd0f5;
     }
 
+    /* Promoção especial: branco do Réveillon, letra azul-marinho, borda dourada */
+    .aviso-faixa.estilo-promo-branco {
+      background: #ffffff;
+      color: #0d2d4e;
+      border-top: 3px solid #d4af37;
+    }
+
     .aviso-faixa.estilo-promo {
       background: #8b1a2b;
       color: #fff;
@@ -495,7 +502,7 @@
         elU.textContent = d.ultima_geral || '---';
         elU.classList.toggle('vazio', !d.ultima_geral);
 
-        mostrarFaixa(d.boasvindas || '', d.aviso || '', d.promos || []);
+        mostrarFaixa(d.boasvindas || '', d.aviso || '', d.promos || [], d.promosCor || {});
 
         if (ultimaGeral === null) {
           // primeira carga: apenas sincroniza estado, sem tocar nada
@@ -537,11 +544,15 @@
     let faixaIdx = 0;
     let faixaTimer = null;
 
-    function mostrarFaixa(boasvindas, aviso, promos) {
+    function mostrarFaixa(boasvindas, aviso, promos, promosCor) {
       const lista = [];
       if (boasvindas) lista.push({ estilo: 'boasvindas', texto: boasvindas });
       if (aviso) lista.push({ estilo: 'aviso', texto: '⚠  ' + aviso + '  ⚠' });
-      (promos || []).forEach(t => { if (t) lista.push({ estilo: 'promo', texto: t }); });
+      (promos || []).forEach(t => {
+        if (!t) return;
+        const cor = (promosCor || {})[t];
+        lista.push({ estilo: cor === 'branco' ? 'promo-branco' : 'promo', texto: t });
+      });
 
       const chave = JSON.stringify(lista);
       if (chave === faixaChave) return;

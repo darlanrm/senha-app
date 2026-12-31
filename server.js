@@ -299,16 +299,28 @@ app.post('/boasvindas', exigirMesmaOrigem, (req, res) => {
   res.json({ ok: true, dados: d });
 });
 
-// Mensagens de promoção (faixa bordô), alternando com o aviso. Lista vazia = sem promoções
+// Mensagens de promoção (faixa bordô por padrão), alternando com o aviso. Lista vazia = sem promoções.
+// Cada item pode ser texto ou {texto, cor}. A cor fica em promosCor[texto] e é mantida
+// quando o chamador reenvia a mesma frase só como texto.
+const CORES_PROMO = ['bordo', 'branco'];
+
 app.post('/promos', exigirMesmaOrigem, (req, res) => {
   const filial = req.query.filial || 'default';
   const bruto = Array.isArray(req.body && req.body.lista) ? req.body.lista : [];
-  const lista = bruto
-    .map(t => String(t || '').trim().slice(0, 300))
-    .filter(Boolean)
-    .slice(0, 6);
   const d = lerDados(filial);
+  const coresAntes = d.promosCor || {};
+  const lista = [];
+  const cores = {};
+  for (const item of bruto) {
+    const texto = String((item && typeof item === 'object' ? item.texto : item) || '').trim().slice(0, 300);
+    if (!texto || lista.length >= 6) continue;
+    lista.push(texto);
+    const corPedida = item && typeof item === 'object' ? item.cor : undefined;
+    const cor = CORES_PROMO.includes(corPedida) ? corPedida : coresAntes[texto];
+    if (cor && cor !== 'bordo') cores[texto] = cor;
+  }
   d.promos = lista;
+  d.promosCor = cores;
   salvarDados(filial, d);
   res.json({ ok: true, dados: d });
 });
